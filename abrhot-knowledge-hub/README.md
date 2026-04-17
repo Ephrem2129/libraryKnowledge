@@ -1,36 +1,103 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Abrehot Knowledge Hub
 
-## Getting Started
+A Next.js-based knowledge management system for Abrehot Library with **AI-powered features**.
 
-First, run the development server:
+## 🤖 AI Features
 
+This system uses **Groq API (FREE)** for intelligent knowledge management:
+- ✅ **AI Search** - Semantic search with expert recommendations
+- ✅ **AI Lesson Structuring** - Extracts root cause & best practices
+- ✅ **AI Content Linking** - Automatically suggests related articles/lessons
+- ✅ **Admin Workflow** - Approval system with file-based storage
+
+## Quick Start
+
+### 1. Install Dependencies
+```bash
+npm install
+```
+
+### 2. Setup Groq API (FREE!)
+```bash
+# Copy environment template
+cp .env.example .env.local
+
+# Get FREE API key from: https://console.groq.com/
+# Add to .env.local:
+GROQ_API_KEY=gsk-your-key-here
+```
+
+### 3. Run Development Server
 ```bash
 npm run dev
 # or
 yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) with your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Features
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### AI-Powered Knowledge Discovery
+- Semantic search across all articles and lessons
+- Expert recommendations when no direct answer exists
+- Natural language summaries
+
+### AI Lesson Structuring
+- Automatically extracts root causes
+- Identifies best practices
+- Suggests related content
+
+### Admin Workflow
+- Submission → Pending → Approval → Published
+- File-based storage (TypeScript files)
+- One-click approve/reject
+
+## Documentation
+
+- **[AI_WORKFLOW_SYSTEM.md](./AI_WORKFLOW_SYSTEM.md)** - Complete workflow documentation
+- **[AI_KNOWLEDGE_DISCOVERY.md](./AI_KNOWLEDGE_DISCOVERY.md)** - AI search setup
+
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **AI**: Groq API (llama-3.3-70b-versatile)
+- **Storage**: File-based (TypeScript data files)
+
+## Project Structure
+
+```
+app/
+  ├── (app)/              # Main application routes
+  │   ├── admin/          # Admin dashboard
+  │   ├── discovery/      # AI-powered search
+  │   ├── lessons/        # Lessons learned
+  │   └── repository/     # Knowledge articles
+  ├── api/                # API routes
+  │   ├── ai-search-groq/ # AI search endpoint
+  │   ├── structure-lesson/ # AI lesson structuring
+  │   ├── suggest-links/  # AI content linking
+  │   ├── save-article/   # Save articles to file
+  │   ├── save-lesson/    # Save lessons to file
+  │   └── update-status/  # Approval workflow
+lib/
+  ├── data/               # Data files (articles, lessons, staff)
+  ├── services/           # AI services
+  └── context/            # React context
+```
 
 ## Learn More
 
-To learn more about Next.js, take a look at the following resources:
+- [Next.js Documentation](https://nextjs.org/docs)
+- [Groq API Documentation](https://console.groq.com/docs)
+- [Tailwind CSS](https://tailwindcss.com/docs)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Deploy on [Vercel](https://vercel.com/new):
+1. Push to GitHub
+2. Import to Vercel
+3. Add `GROQ_API_KEY` environment variable
+4. Deploy!

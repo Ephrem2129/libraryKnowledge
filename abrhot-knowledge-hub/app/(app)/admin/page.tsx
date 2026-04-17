@@ -5,14 +5,30 @@ import { Settings, Users, Tag, Shield, Check, X, Trash2, Edit, Plus, Database, U
 import { categories } from '../../../lib/data/articles';
 import IngestionModal from '../../../components/admin/IngestionModal';
 
-type Tab = 'users' | 'categories' | 'moderation' | 'ingestion';
+type Tab = 'users' | 'categories' | 'moderation' | 'ingestion' | 'published';
 
 export default function AdminPanelPage() {
-    const { t, staff, articles, lessons, approveArticle, rejectArticle, role, language } = useApp();
+    const { t, staff, articles, lessons, approveArticle, rejectArticle, deleteArticle, deleteLesson, role, language } = useApp();
     const [activeTab, setActiveTab] = useState<Tab>('moderation');
     const [catList, setCatList] = useState([...categories]);
     const [newCat, setNewCat] = useState('');
     const [showIngest, setShowIngest] = useState(false);
+
+    const saveCategories = async () => {
+        try {
+            const response = await fetch('/api/save-categories', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ categories: catList }),
+            });
+            if (response.ok) {
+                alert('Categories saved successfully!');
+            }
+        } catch (error) {
+            console.error('Failed to save categories:', error);
+            alert('Failed to save categories');
+        }
+    };
 
     if (role !== 'admin') {
         return (
@@ -28,11 +44,14 @@ export default function AdminPanelPage() {
 
     const pendingArticles = articles.filter(a => a.status === 'pending');
     const pendingLessons = lessons.filter(l => l.status === 'pending');
+    const publishedArticles = articles.filter(a => a.status === 'approved' || a.status === 'published');
+    const publishedLessons = lessons.filter(l => l.status === 'approved' || l.status === 'published');
     const admins = staff.filter(s => s.role === 'admin');
     const staffUsers = staff.filter(s => s.role === 'staff');
 
     const tabs: { id: Tab; label: string; icon: typeof Settings; count?: number }[] = [
         { id: 'moderation', label: t('moderation'), icon: Shield, count: pendingArticles.length + pendingLessons.length },
+        { id: 'published', label: 'Published Content', icon: Check, count: publishedArticles.length + publishedLessons.length },
         { id: 'users', label: t('users'), icon: Users },
         { id: 'categories', label: t('categories'), icon: Tag },
         { id: 'ingestion', label: t('bulkIngestion'), icon: Database },
@@ -104,6 +123,16 @@ export default function AdminPanelPage() {
                                                     >
                                                         <X className="w-3.5 h-3.5" /> {t('reject')}
                                                     </button>
+                                                    <button
+                                                        onClick={() => {
+                                                            if (confirm('Delete this article permanently?')) {
+                                                                deleteArticle(a.id);
+                                                            }
+                                                        }}
+                                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-600 text-white rounded-xl text-xs font-medium hover:bg-gray-700 transition-colors"
+                                                    >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                    </button>
                                                 </div>
                                             </div>
                                         ))}
@@ -123,11 +152,122 @@ export default function AdminPanelPage() {
                                                     <p className="text-xs text-amber-700/60 mt-2 line-clamp-2 leading-relaxed">{l.problem}</p>
                                                 </div>
                                                 <div className="flex gap-2 shrink-0">
-                                                    <button className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-medium hover:bg-emerald-700 transition-colors">
+                                                    <button
+                                                        onClick={async () => {
+                                                            try {
+                                                                const response = await fetch('/api/update-status', {
+                                                                    method: 'POST',
+                                                                    headers: { 'Content-Type': 'application/json' },
+                                                                    body: JSON.stringify({ id: l.id, type: 'lesson', status: 'approved' }),
+                                                                });
+                                                                if (response.ok) window.location.reload();
+                                                            } catch (error) {
+                                                                console.error('Failed to approve lesson:', error);
+                                                            }
+                                                        }}
+                                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-medium hover:bg-emerald-700 transition-colors"
+                                                    >
                                                         <Check className="w-3.5 h-3.5" /> {t('approve')}
                                                     </button>
-                                                    <button className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white rounded-xl text-xs font-medium hover:bg-red-700 transition-colors">
+                                                    <button
+                                                        onClick={async () => {
+                                                            try {
+                                                                const response = await fetch('/api/update-status', {
+                                                                    method: 'POST',
+                                                                    headers: { 'Content-Type': 'application/json' },
+                                                                    body: JSON.stringify({ id: l.id, type: 'lesson', status: 'rejected' }),
+                                                                });
+                                                                if (response.ok) window.location.reload();
+                                                            } catch (error) {
+                                                                console.error('Failed to reject lesson:', error);
+                                                            }
+                                                        }}
+                                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white rounded-xl text-xs font-medium hover:bg-red-700 transition-colors"
+                                                    >
                                                         <X className="w-3.5 h-3.5" /> {t('reject')}
+                                                    </button>
+                                                    <button
+                                                        onClick={() => {
+                                                            if (confirm('Delete this lesson permanently?')) {
+                                                                deleteLesson(l.id);
+                                                            }
+                                                        }}
+                                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-600 text-white rounded-xl text-xs font-medium hover:bg-gray-700 transition-colors"
+                                                    >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+            )}
+
+            {/* Published Content Tab */}
+            {activeTab === 'published' && (
+                <div className="space-y-4">
+                    {publishedArticles.length + publishedLessons.length === 0 ? (
+                        <div className="text-center py-16 bg-white rounded-2xl border border-amber-100">
+                            <p className="font-medium text-amber-700">No published content yet.</p>
+                        </div>
+                    ) : (
+                        <>
+                            {publishedArticles.length > 0 && (
+                                <div>
+                                    <h2 className="font-bold text-amber-900 font-serif mb-3">📚 Published Articles ({publishedArticles.length})</h2>
+                                    <div className="space-y-3">
+                                        {publishedArticles.map(a => (
+                                            <div key={a.id} className="bg-white rounded-2xl border border-amber-100 shadow-sm p-5 flex items-start gap-4">
+                                                <div className="flex-1 min-w-0">
+                                                    <h3 className="font-semibold text-amber-950 text-sm font-serif mb-0.5">{a.title}</h3>
+                                                    <p className="text-xs text-amber-500/70">{a.author} · {a.category} · {a.date}</p>
+                                                    <p className="text-xs text-amber-700/60 mt-2 line-clamp-2 leading-relaxed">
+                                                        {a.content.replace(/\*\*/g, '').substring(0, 180)}...
+                                                    </p>
+                                                </div>
+                                                <div className="flex gap-2 shrink-0">
+                                                    <button
+                                                        onClick={() => {
+                                                            if (confirm('Delete this article permanently? This cannot be undone.')) {
+                                                                deleteArticle(a.id);
+                                                            }
+                                                        }}
+                                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white rounded-xl text-xs font-medium hover:bg-red-700 transition-colors"
+                                                    >
+                                                        <Trash2 className="w-3.5 h-3.5" /> Delete
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {publishedLessons.length > 0 && (
+                                <div>
+                                    <h2 className="font-bold text-amber-900 font-serif mb-3">💡 Published Lessons ({publishedLessons.length})</h2>
+                                    <div className="space-y-3">
+                                        {publishedLessons.map(l => (
+                                            <div key={l.id} className="bg-white rounded-2xl border border-amber-100 shadow-sm p-5 flex items-start gap-4">
+                                                <div className="flex-1 min-w-0">
+                                                    <h3 className="font-semibold text-amber-950 text-sm font-serif mb-0.5">{l.title}</h3>
+                                                    <p className="text-xs text-amber-500/70">{l.author} · {l.department} · {l.date}</p>
+                                                    <p className="text-xs text-amber-700/60 mt-2 line-clamp-2 leading-relaxed">{l.problem}</p>
+                                                </div>
+                                                <div className="flex gap-2 shrink-0">
+                                                    <button
+                                                        onClick={() => {
+                                                            if (confirm('Delete this lesson permanently? This cannot be undone.')) {
+                                                                deleteLesson(l.id);
+                                                            }
+                                                        }}
+                                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white rounded-xl text-xs font-medium hover:bg-red-700 transition-colors"
+                                                    >
+                                                        <Trash2 className="w-3.5 h-3.5" /> Delete
                                                     </button>
                                                 </div>
                                             </div>
@@ -256,6 +396,13 @@ export default function AdminPanelPage() {
                                 <Plus className="w-4 h-4" /> {t('add')}
                             </button>
                         </div>
+                        {/* Save categories button */}
+                        <button
+                            onClick={saveCategories}
+                            className="w-full mt-4 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 transition-colors"
+                        >
+                            <Check className="w-4 h-4" /> Save Categories to File
+                        </button>
                     </div>
                 </div>
             )}

@@ -1,8 +1,8 @@
 'use client';
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react';
 import { translations, Language, TranslationKey } from '../i18n/translations';
-import { articles as initialArticles, Article } from '../data/articles';
-import { lessons as initialLessons, Lesson } from '../data/lessons';
+import { Article } from '../data/articles';
+import { Lesson } from '../data/lessons';
 import { staff as initialStaff, StaffMember } from '../data/staff';
 import { initialNotifications, Notification } from '../data/notifications';
 import { initialChats, ChatConversation, ChatMessage } from '../data/chats';
@@ -37,10 +37,13 @@ interface AppContextType {
     // Actions
     approveArticle: (id: string) => void;
     rejectArticle: (id: string) => void;
+    deleteArticle: (id: string) => void;
+    deleteLesson: (id: string) => void;
     addArticle: (article: Omit<Article, 'id' | 'views' | 'rating' | 'status'>) => void;
     addLesson: (lesson: Omit<Lesson, 'id' | 'status'>) => void;
     ingestKnowledge: (items: any[], type: 'article' | 'lesson') => void;
     addAiStructure: (id: string) => void;
+    refreshData: () => Promise<void>;
     markNotificationRead: (id: string) => void;
     markAllNotificationsRead: () => void;
     sendChatMessage: (conversationId: string, content: string, senderId: string) => void;
@@ -61,13 +64,34 @@ const AppContext = createContext<AppContextType | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [language, setLanguage] = useState<Language>('en');
-    const [articles, setArticles] = useState<Article[]>(initialArticles);
-    const [lessons, setLessons] = useState<Lesson[]>(initialLessons);
+    const [articles, setArticles] = useState<Article[]>([]);
+    const [lessons, setLessons] = useState<Lesson[]>([]);
     const [staff] = useState<StaffMember[]>(initialStaff);
     const [notifications, setNotifications] = useState<Notification[]>(initialNotifications);
     const [chats, setChats] = useState<ChatConversation[]>(initialChats);
     const [showChat, setShowChat] = useState(false);
     const [activeChatId, setActiveChatId] = useState<string | null>('c1');
+    const [dataLoaded, setDataLoaded] = useState(false);
+
+    // Load data from files on mount
+    const refreshData = useCallback(async () => {
+        try {
+            const response = await fetch('/api/load-data');
+            if (response.ok) {
+                const data = await response.json();
+                setArticles(data.articles || []);
+                setLessons(data.lessons || []);
+                setDataLoaded(true);
+            }
+        } catch (error) {
+            console.error('Failed to load data:', error);
+            setDataLoaded(true);
+        }
+    }, []);
+
+    useEffect(() => {
+        refreshData();
+    }, [refreshData]);
 
     const login = (email: string, department: Department, role: Role) => {
         const found = staff.find(s => s.email === email) || staff[0];
@@ -92,39 +116,115 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const toggleLanguage = () => setLanguage(l => l === 'en' ? 'am' : 'en');
 
-    const approveArticle = (id: string) => {
+    const approveArticle = async (id: string) => {
         const article = articles.find(a => a.id === id);
-        setArticles(prev => prev.map(a => a.id === id ? { ...a, status: 'approved' } : a));
-        setNotifications(prev => [{
-            id: `n_${Date.now()}`,
-            type: 'content_approved',
-            category: 'knowledge',
-            priority: 'high',
-            title: 'Content Approved',
-            message: `"${article?.title}" has been approved and is now live in the Knowledge Repository.`,
-            time: 'Just now',
-            read: false,
-            actor: 'Admin',
-        }, ...prev]);
+        try {
+            const response = await fetch('/api/update-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, type: 'article', status: 'approved' }),
+            });
+            if (response.ok) {
+                await refreshData();
+                setNotifications(prev => [{
+                    id: `n_${Date.now()}`,
+                    type: 'content_approved',
+                    category: 'knowledge',
+                    priority: 'high',
+                    title: 'Content Approved',
+                    message: `"${article?.title}" has been approved and is now live in the Knowledge Repository.`,
+                    time: 'Just now',
+                    read: false,
+                    actor: 'Admin',
+                }, ...prev]);
+            }
+        } catch (error) {
+            console.error('Failed to approve article:', error);
+        }
     };
 
-    const rejectArticle = (id: string) => {
+    const rejectArticle = async (id: string) => {
         const article = articles.find(a => a.id === id);
-        setArticles(prev => prev.map(a => a.id === id ? { ...a, status: 'rejected' } : a));
-        setNotifications(prev => [{
-            id: `n_${Date.now()}`,
-            type: 'content_rejected',
-            category: 'knowledge',
-            priority: 'high',
-            title: 'Content Rejected',
-            message: `"${article?.title}" was rejected and needs revision. Please check feedback.`,
-            time: 'Just now',
-            read: false,
-            actor: 'Admin',
-        }, ...prev]);
+        try {
+            const response = await fetch('/api/update-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, type: 'article', status: 'rejected' }),
+            });
+            if (response.ok) {
+                await refreshData();
+                setNotifications(prev => [{
+                    id: `n_${Date.now()}`,
+                    type: 'content_rejected',
+                    category: 'knowledge',
+                    priority: 'high',
+                    title: 'Content Rejected',
+                    message: `"${article?.title}" was rejected and needs revision. Please check feedback.`,
+                    time: 'Just now',
+                    read: false,
+                    actor: 'Admin',
+                }, ...prev]);
+            }
+        } catch (error) {
+            console.error('Failed to reject article:', error);
+        }
     };
 
-    const addArticle = (articleData: Omit<Article, 'id' | 'views' | 'rating' | 'status'>) => {
+    const deleteArticle = async (id: string) => {
+        const article = articles.find(a => a.id === id);
+        try {
+            const response = await fetch('/api/delete-item', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, type: 'article' }),
+            });
+            if (response.ok) {
+                await refreshData();
+                setNotifications(prev => [{
+                    id: `n_${Date.now()}`,
+                    type: 'content_approved',
+                    category: 'knowledge',
+                    priority: 'medium',
+                    title: 'Article Deleted',
+                    message: `"${article?.title}" has been permanently removed.`,
+                    time: 'Just now',
+                    read: false,
+                    actor: 'Admin',
+                }, ...prev]);
+            }
+        } catch (error) {
+            console.error('Failed to delete article:', error);
+        }
+    };
+
+    const deleteLesson = async (id: string) => {
+        const lesson = lessons.find(l => l.id === id);
+        try {
+            const response = await fetch('/api/delete-item', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, type: 'lesson' }),
+            });
+            if (response.ok) {
+                await refreshData();
+                setNotifications(prev => [{
+                    id: `n_${Date.now()}`,
+                    type: 'content_approved',
+                    category: 'knowledge',
+                    priority: 'medium',
+                    title: 'Lesson Deleted',
+                    message: `"${lesson?.title}" has been permanently removed.`,
+                    time: 'Just now',
+                    read: false,
+                    actor: 'Admin',
+                }, ...prev]);
+            }
+        } catch (error) {
+            console.error('Failed to delete lesson:', error);
+        }
+    };
+
+    const addArticle = async (articleData: Omit<Article, 'id' | 'views' | 'rating' | 'status'>) => {
         const newArticle: Article = {
             ...articleData,
             id: `a_${Date.now()}`,
@@ -132,38 +232,60 @@ export function AppProvider({ children }: { children: ReactNode }) {
             rating: 0,
             status: user?.role === 'admin' ? 'approved' : 'pending',
         };
-        setArticles(prev => [newArticle, ...prev]);
-        setNotifications(prev => [{
-            id: `n_${Date.now()}`,
-            type: 'article_added',
-            category: 'knowledge',
-            priority: 'medium',
-            title: 'New Article Submitted',
-            message: `"${articleData.title}" has been submitted${user?.role === 'admin' ? ' and is now live.' : ' for review.'}`,
-            time: 'Just now',
-            read: false,
-            actor: articleData.author,
-        }, ...prev]);
+        try {
+            const response = await fetch('/api/save-article', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newArticle),
+            });
+            if (response.ok) {
+                await refreshData();
+                setNotifications(prev => [{
+                    id: `n_${Date.now()}`,
+                    type: 'article_added',
+                    category: 'knowledge',
+                    priority: 'medium',
+                    title: 'New Article Submitted',
+                    message: `"${articleData.title}" has been submitted${user?.role === 'admin' ? ' and is now live.' : ' for review.'}`,
+                    time: 'Just now',
+                    read: false,
+                    actor: articleData.author,
+                }, ...prev]);
+            }
+        } catch (error) {
+            console.error('Failed to add article:', error);
+        }
     };
 
-    const addLesson = (lessonData: Omit<Lesson, 'id' | 'status'>) => {
+    const addLesson = async (lessonData: Omit<Lesson, 'id' | 'status'>) => {
         const newLesson: Lesson = {
             ...lessonData,
             id: `l_${Date.now()}`,
             status: user?.role === 'admin' ? 'approved' : 'pending',
         };
-        setLessons(prev => [newLesson, ...prev]);
-        setNotifications(prev => [{
-            id: `n_${Date.now()}`,
-            type: 'lesson_shared',
-            category: 'knowledge',
-            priority: 'medium',
-            title: 'New Lesson Shared',
-            message: `"${lessonData.title}" has been shared${user?.role === 'admin' ? ' and is now live.' : ' for review.'}`,
-            time: 'Just now',
-            read: false,
-            actor: lessonData.author,
-        }, ...prev]);
+        try {
+            const response = await fetch('/api/save-lesson', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newLesson),
+            });
+            if (response.ok) {
+                await refreshData();
+                setNotifications(prev => [{
+                    id: `n_${Date.now()}`,
+                    type: 'lesson_shared',
+                    category: 'knowledge',
+                    priority: 'medium',
+                    title: 'New Lesson Shared',
+                    message: `"${lessonData.title}" has been shared${user?.role === 'admin' ? ' and is now live.' : ' for review.'}`,
+                    time: 'Just now',
+                    read: false,
+                    actor: lessonData.author,
+                }, ...prev]);
+            }
+        } catch (error) {
+            console.error('Failed to add lesson:', error);
+        }
     };
 
     const ingestKnowledge = (items: any[], type: 'article' | 'lesson') => {
@@ -316,15 +438,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         <AppContext.Provider value={{
             user, login, logout, language, toggleLanguage, t,
             articles, lessons, staff, notifications, chats,
-            approveArticle, rejectArticle, addArticle, addLesson, ingestKnowledge, addAiStructure,
+            approveArticle, rejectArticle, deleteArticle, deleteLesson, addArticle, addLesson, ingestKnowledge, addAiStructure,
             markNotificationRead, markAllNotificationsRead,
             sendChatMessage, addChatConversation,
             unreadCount, unreadChatCount,
             role: user?.role || null,
             showChat, setShowChat, activeChatId, setActiveChatId,
             startConversationWith,
+            refreshData,
         }}>
-            {children}
+            {dataLoaded ? children : <div className="flex items-center justify-center min-h-screen"><div className="text-amber-600">Loading...</div></div>}
         </AppContext.Provider>
     );
 }

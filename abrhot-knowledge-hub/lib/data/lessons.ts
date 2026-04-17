@@ -302,4 +302,18 @@ export const lessons: Lesson[] = [
             bestPractice: 'Define standard KPIs and data collection formats at the start of each fiscal year. Conduct quarterly data audits. Leverage ILS reporting to automate routine statistics.',
         },
     },
-];
+
+    {
+        id: 'l_1776447408410',
+        title: 'Improving Book Donation Management in Community Libraries',
+        problem: 'Many community libraries receive book donations without proper organization or evaluation. Donated books often arrive in mixed conditions, with some being outdated, damaged, or irrelevant to the needs of readers. There is also a lack of a clear system to record, categorize, and distribute donated books efficiently. As a result, useful books may remain unused while storage space becomes overcrowded.',
+        solution: 'A simple donation management process was introduced. Donated books were first screened based on condition, relevance, and demand. Suitable books were then categorized and recorded in a basic database or log system. Labels and classification were applied to make them easy to find and manage. Unusable books were either recycled or redirected to other organizations that could benefit from them.',
+        recommendation: 'Libraries and community centers should establish clear guidelines for accepting book donations, including condition and content criteria. Implementing a basic digital or manual tracking system can greatly improve organization. It is also recommended to collaborate with schools and local organizations to redistribute excess books effectively. Regular review of donated materials helps maintain a high-quality and relevant collection.',
+        
+        author: 'Community Member',
+        authorId: 'external-guest',
+        department: 'External Community User',
+        date: '2026-04-17',
+        status: 'approved',
+        source: 'manual',
+    },];

@@ -229,4 +229,28 @@ export const articles: Article[] = [
         rating: 4.9,
         linkedLessons: ['l13'],
     },
-];
+
+    {
+        id: 'a_1776447704076',
+        title: 'Library Management System Overview',
+        titleAm: 'የቤተ መጻሕፍት አስተዳደር ስርዓት አጠቃላይ እይታ',
+        category: 'Digital Services',
+        department: 'IT Department',
+        content: `A Library Management System (LMS) is a software application designed to manage and automate the daily operations of a library. It helps librarians efficiently handle book records, member registrations, borrowing and returning processes, and inventory tracking.
+
+The system allows users to search for books by title, author, or category, making it easier to locate resources quickly. It also maintains detailed records of issued and returned books, including due dates and fines for late returns. This improves accountability and reduces manual errors.
+
+In addition, the LMS supports user management by storing member information such as names, IDs, and contact details. Librarians can monitor user activity, track borrowed items, and generate reports for better decision-making.
+
+Modern Library Management Systems may also include features such as online book reservations, digital libraries, notifications, and role-based access control. These features enhance user experience and ensure secure and organized data management.
+
+Overall, a Library Management System improves efficiency, saves time, reduces paperwork, and provides a reliable way to manage library resources in educational institutions and organizations.`,
+        author: 'Hana Bekele',
+        authorId: 's5',
+        date: '2026-04-17',
+        tags: ['library', 'management system', 'LMS', 'database', 'automation', 'books', 'IT system', 'software development'],
+        status: 'approved',
+        source: 'manual',
+        views: 0,
+        rating: 0,
+    },];
